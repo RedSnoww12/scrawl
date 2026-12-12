@@ -1,31 +1,61 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { UiIcons } from './icons';
 import { HELP } from './config';
 import type { Engine } from '../engine/engine';
 
-interface ModalProps { title: string; onClose: () => void; width?: number; children: ReactNode }
+type FocusFallback = RefObject<HTMLElement | null>;
+interface ModalProps { title: string; onClose: () => void; width?: number; children: ReactNode; focusFallback?: FocusFallback }
 
-export function Modal({ title, onClose, width, children }: ModalProps) {
+const focusable = 'a[href], button, input, select, textarea, [tabindex]';
+
+/** A modal that keeps keyboard focus inside and restores it on dismissal. */
+export function Modal({ title, onClose, width, children, focusFallback }: ModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const active = document.activeElement;
+    const previous = active instanceof HTMLElement && active !== document.body ? active : null;
+    const fallback = focusFallback?.current;
+    dialog.showModal();
+    closeRef.current?.focus({ preventScroll: true });
+    return () => {
+      dialog.close();
+      const target = previous?.isConnected ? previous : fallback;
+      if (target?.isConnected) target.focus({ preventScroll: true });
+    };
+  }, [focusFallback]);
   return (
-    <div className="modal" data-modal-open="true" onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="island dialog" role="dialog" aria-label={title} style={width ? { width: `min(${width}px, 100%)` } : undefined}>
+    <dialog ref={dialogRef} className="modal" aria-label={title} aria-modal="true" data-modal-open="true"
+      onCancel={e => { e.preventDefault(); onClose(); }}
+      onPointerDown={e => {
+        if (e.target !== e.currentTarget) return;
+        e.preventDefault();
+        onClose();
+      }}
+      onKeyDown={e => {
+        if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+        const stops = [...e.currentTarget.querySelectorAll<HTMLElement>(focusable)].filter(el =>
+          el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') &&
+          el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible');
+        const first = stops[0], last = stops.at(-1);
+        // Native modality inerts the board; wrapping here also skips the browser chrome.
+        const next = e.shiftKey && document.activeElement === first ? last
+          : !e.shiftKey && document.activeElement === last ? first : null;
+        if (next) { e.preventDefault(); next.focus(); }
+      }}>
+      <div className="island dialog" style={width ? { width: `min(${width}px, 100%)` } : undefined}>
         <header><h2>{title}</h2><button ref={closeRef} className="icon-btn" aria-label="Close" onClick={onClose}>{UiIcons.close}</button></header>
         {children}
       </div>
-    </div>
+    </dialog>
   );
 }
 
-export function HelpDialog({ onClose }: { onClose: () => void }) {
+export function HelpDialog({ onClose, focusFallback }: { onClose: () => void; focusFallback?: FocusFallback }) {
   return (
-    <Modal title="Keyboard shortcuts" width={680} onClose={onClose}>
+    <Modal title="Keyboard shortcuts" width={680} onClose={onClose} focusFallback={focusFallback}>
       <div className="help">
         {HELP.map(([a, k]) => (k ? <div key={a}><span>{a}</span><kbd>{k}</kbd></div> : <h4 key={a}>{a}</h4>))}
       </div>
@@ -43,9 +73,9 @@ export function download(blob: Blob, name: string): void {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
-interface ExportProps { engine: Engine; hasSelection: boolean; fileName: string; onClose: () => void; toast: (msg: string) => void }
+interface ExportProps { engine: Engine; hasSelection: boolean; fileName: string; onClose: () => void; toast: (msg: string) => void; focusFallback?: FocusFallback }
 
-export function ExportDialog({ engine, hasSelection, fileName, onClose, toast }: ExportProps) {
+export function ExportDialog({ engine, hasSelection, fileName, onClose, toast, focusFallback }: ExportProps) {
   const [bg, setBg] = useState(true);
   const [onlySel, setOnlySel] = useState(hasSelection);
   const [scale, setScale] = useState(2);
@@ -66,7 +96,7 @@ export function ExportDialog({ engine, hasSelection, fileName, onClose, toast }:
     } catch { blocked(); }
   };
   return (
-    <Modal title="Export image" onClose={onClose}>
+    <Modal title="Export image" onClose={onClose} focusFallback={focusFallback}>
       <div className="preview">{preview ? <img src={preview} alt="Preview of the exported drawing" /> : <span>Nothing to export yet</span>}</div>
       <div className="opts">
         <label><input type="checkbox" id="expBg" checked={bg} onChange={e => setBg(e.target.checked)} /> Paper background</label>
