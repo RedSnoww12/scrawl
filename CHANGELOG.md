@@ -8,6 +8,10 @@ Notable changes to Scrawl. The format follows [Keep a Changelog](https://keepach
 
 - A presentation page at [redsnoww12.github.io/scrawl](https://redsnoww12.github.io/scrawl/), in the same look as the app.
 
+### Fixed
+
+- Keep keyboard focus inside dialogs and return it to where you opened the dialog.
+
 ## [1.1.0] - 2026-11-01
 
 ### Added

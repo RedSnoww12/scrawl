@@ -64,6 +64,7 @@ export default function Workspace({ repo, user, onSignIn, onSignOut }: Workspace
   const fileRef = useRef<HTMLInputElement>(null), imageRef = useRef<HTMLInputElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null), menuRef = useRef<HTMLDivElement>(null);
   const boardsBtnRef = useRef<HTMLButtonElement>(null), boardsPanelRef = useRef<HTMLDivElement>(null);
+  const shareFocusFallback = useRef<HTMLElement | null>(null);
   const commandRef = useRef<(cmd: EngineCommand) => void>(() => {});
   const lostRef = useRef<(id: string) => void>(() => {});
   const liveRef = useRef<(els: SceneElement[], done: boolean, dropped: string[]) => void>(() => {});
@@ -448,7 +449,7 @@ export default function Workspace({ repo, user, onSignIn, onSignOut }: Workspace
         <div className="right-cluster">
           <PeerStack room={room} />
           {sharing && currentRow && (
-            <button className="btn share-btn" onClick={() => setShareId(currentRow.id)}>
+            <button className="btn share-btn" aria-label={currentRow.role === 'owner' ? 'Share' : 'Link'} onClick={e => { shareFocusFallback.current = e.currentTarget; setShareId(currentRow.id); }}>
               {currentRow.role === 'owner' ? UiIcons.share : UiIcons.link}<span>{currentRow.role === 'owner' ? 'Share' : 'Link'}</span>
             </button>
           )}
@@ -479,7 +480,7 @@ export default function Workspace({ repo, user, onSignIn, onSignOut }: Workspace
           onOpen={id => (id === current?.id ? setPopover(null) : void openBoard(id))}
           onNew={async () => { const r = await newBoard(); if (r) toast('New board ready'); }}
           onRename={renameBoard} onDelete={id => dropBoard(id, 'delete')} onLeave={id => dropBoard(id, 'leave')}
-          onShare={id => { setPopover(null); setShareId(id); }} onMove={moveBoard}
+          onShare={id => { shareFocusFallback.current = boardsBtnRef.current; setPopover(null); setShareId(id); }} onMove={moveBoard}
           onNewFolder={createFolder} onRenameFolder={renameFolder} onDeleteFolder={deleteFolder} />
       )}
 
@@ -508,11 +509,11 @@ export default function Workspace({ repo, user, onSignIn, onSignOut }: Workspace
       )}
 
       {dialog === 'export' && engine && (
-        <ExportDialog engine={engine} hasSelection={snap.selectionCount > 0} fileName={slug(current?.name)} onClose={() => setDialog(null)} toast={toast} />
+        <ExportDialog engine={engine} hasSelection={snap.selectionCount > 0} fileName={slug(current?.name)} onClose={() => setDialog(null)} toast={toast} focusFallback={menuBtnRef} />
       )}
-      {dialog === 'help' && <HelpDialog onClose={() => setDialog(null)} />}
+      {dialog === 'help' && <HelpDialog onClose={() => setDialog(null)} focusFallback={menuBtnRef} />}
       {shareRow && sharing && (
-        <ShareDialog board={shareRow} sharing={sharing} me={user?.email || ''} toast={toast} onClose={() => setShareId(null)}
+        <ShareDialog board={shareRow} sharing={sharing} me={user?.email || ''} toast={toast} onClose={() => setShareId(null)} focusFallback={shareFocusFallback}
           onVisibility={v => setBoards(bs => bs.map(b => (b.id === shareRow.id ? { ...b, visibility: v } : b)))} />
       )}
 
