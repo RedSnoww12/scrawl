@@ -8,6 +8,16 @@ interface ModalProps { title: string; onClose: () => void; width?: number; child
 
 const focusable = 'a[href], button, input, select, textarea, [tabindex]';
 
+function restoreModalFocus(previous: HTMLElement | null, focusFallback?: FocusFallback): void {
+  if (previous?.isConnected) {
+    previous.focus({ preventScroll: true });
+    if (document.activeElement === previous) return;
+  }
+  // The launcher can disappear or be replaced while the dialog is open.
+  const fallback = focusFallback?.current;
+  if (fallback?.isConnected && fallback !== previous) fallback.focus({ preventScroll: true });
+}
+
 /** A modal that keeps keyboard focus inside and restores it on dismissal. */
 export function Modal({ title, onClose, width, children, focusFallback }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -17,13 +27,11 @@ export function Modal({ title, onClose, width, children, focusFallback }: ModalP
     if (!dialog) return;
     const active = document.activeElement;
     const previous = active instanceof HTMLElement && active !== document.body ? active : null;
-    const fallback = focusFallback?.current;
     dialog.showModal();
     closeRef.current?.focus({ preventScroll: true });
     return () => {
       dialog.close();
-      const target = previous?.isConnected ? previous : fallback;
-      if (target?.isConnected) target.focus({ preventScroll: true });
+      restoreModalFocus(previous, focusFallback);
     };
   }, [focusFallback]);
   return (
