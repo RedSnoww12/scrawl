@@ -43,6 +43,11 @@ export function Modal({ title, onClose, width, children, focusFallback }: ModalP
         onClose();
       }}
       onKeyDown={e => {
+        // Keep Escape out of board shortcuts while letting the native dialog cancel.
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          return;
+        }
         if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
         const stops = [...e.currentTarget.querySelectorAll<HTMLElement>(focusable)].filter(el =>
           el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') &&
