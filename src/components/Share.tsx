@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type RefObject } from 'react';
 import { Modal } from './Dialogs';
 import { UiIcons } from './icons';
 import { boardLink, type BoardRow, type MemberRole, type ShareSettings, type Sharing, type Visibility } from '../lib/repos';
@@ -15,10 +15,11 @@ function mailto(email: string, boardName: string, link: string): string {
 
 interface ShareProps {
   board: BoardRow; sharing: Sharing; me: string;
+  focusFallback?: RefObject<HTMLElement | null>;
   onClose: () => void; toast: (msg: string) => void; onVisibility: (v: Visibility) => void;
 }
 
-export function ShareDialog({ board, sharing, me, onClose, toast, onVisibility }: ShareProps) {
+export function ShareDialog({ board, sharing, me, onClose, toast, onVisibility, focusFallback }: ShareProps) {
   const owner = board.role === 'owner';
   const link = boardLink(board.id);
   const [settings, setSettings] = useState<ShareSettings | null>(null);
@@ -64,7 +65,7 @@ export function ShareDialog({ board, sharing, me, onClose, toast, onVisibility }
   };
 
   return (
-    <Modal title={`Share “${board.name}”`} width={520} onClose={onClose}>
+    <Modal title={`Share “${board.name}”`} width={520} onClose={onClose} focusFallback={focusFallback}>
       <div className="share">
         <div className="share-link">
           <input readOnly value={link} aria-label="Board link" onFocus={e => e.target.select()} />

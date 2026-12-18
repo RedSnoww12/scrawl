@@ -171,6 +171,10 @@ button { font: inherit; color: inherit; }
 
 /* dialogs */
 .modal { position: fixed; inset: 0; background: rgba(15, 20, 35, .4); display: grid; place-items: center; z-index: 40; padding: 16px; }
+dialog.modal { grid-template: minmax(0, 1fr) / minmax(0, 1fr); box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; color: inherit; }
+dialog.modal:not([open]) { display: none; }
+dialog.modal::backdrop { background: transparent; }
+dialog.modal > .dialog { box-sizing: border-box; min-width: 0; min-height: 0; }
 .dialog { width: min(560px, 100%); max-height: 100%; overflow: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; -webkit-user-select: text; user-select: text; }
 .dialog header { display: flex; justify-content: space-between; align-items: center; }
 .dialog h2 { margin: 0; font-family: var(--font-brand); font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
