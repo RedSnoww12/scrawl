@@ -712,10 +712,12 @@ export function createEngine({ canvas, editor: ta, style: initialStyle, onChange
     fr.readAsDataURL(file);
   }
 
+  const modalOwnsInput = () => document.querySelector('[data-modal-open="true"]') !== null;
+
   // ---------- clipboard & drop ----------
   let internalClip: SceneElement[] | null = null;
   function copySel(e: ClipboardEvent): boolean {
-    if (isField(e.target) || !st.sel.size || readOnly || !e.clipboardData) return false;
+    if (isField(e.target) || modalOwnsInput() || !st.sel.size || readOnly || !e.clipboardData) return false;
     internalClip = selected().map(el => structuredClone(el));
     e.clipboardData.setData('text/plain', JSON.stringify({ type: 'scrawl/clipboard', elements: selected() }));
     e.preventDefault();
@@ -724,7 +726,7 @@ export function createEngine({ canvas, editor: ta, style: initialStyle, onChange
   const onCopy = (e: ClipboardEvent) => { if (copySel(e)) toast('Copied'); };
   const onCut = (e: ClipboardEvent) => { if (copySel(e)) deleteSel(); };
   function onPaste(e: ClipboardEvent) {
-    if (isField(e.target) || readOnly) return;
+    if (isField(e.target) || modalOwnsInput() || readOnly) return;
     e.preventDefault();
     const file = [...(e.clipboardData?.files ?? [])].find(f => f.type.startsWith('image/'));
     if (file) return insertImage(file, lastWorld);
@@ -750,7 +752,7 @@ export function createEngine({ canvas, editor: ta, style: initialStyle, onChange
 
   // ---------- keyboard ----------
   function onKeyDown(e: KeyboardEvent) {
-    if (isField(e.target) || document.querySelector('[data-modal-open="true"]')) return;
+    if (isField(e.target) || modalOwnsInput()) return;
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
     if (e.key === ' ') { e.preventDefault(); if (!spaceDown) { spaceDown = true; if (!drag) setCursor('grab'); } return; }
     if (mod) {
